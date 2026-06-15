@@ -35,7 +35,7 @@ class QcManager extends Component
     public function mount(int $id): void
     {
         $this->arsipDigitalId = $id;
-        $this->arsipDigital   = ArsipDigital::with(['arsip','qcDigitalisasi'])->findOrFail($id);
+        $this->arsipDigital   = ArsipDigital::with(['arsip', 'qcDigitalisasi'])->findOrFail($id);
 
         // Pre-fill dari QC sebelumnya jika ada
         if ($this->arsipDigital->qcDigitalisasi) {
@@ -61,7 +61,7 @@ class QcManager extends Component
         $progress = DigitalisasiService::hitungProgressQc($this->buildQcObject());
         return view('livewire.digitalisasi.qc-manager', [
             'progress'   => $progress,
-            'kriteriaMap'=> $this->kriteriaList(),
+            'kriteriaMap' => $this->kriteriaList(),
         ])->layout('layouts.app');
     }
 
@@ -117,14 +117,14 @@ class QcManager extends Component
         $this->validate(['nama_batch' => 'nullable|string|max:100']);
 
         $semuaLulus = $this->qc_kelengkapan_halaman && $this->qc_keterbacaan_teks
-                   && $this->qc_orientasi_halaman   && $this->qc_area_scan_lengkap
-                   && $this->qc_kualitas_warna       && $this->qc_kesesuaian_asli
-                   && $this->qc_integritas_file       && $this->qc_penamaan_file
-                   && $this->qc_metadata_lengkap;
+            && $this->qc_orientasi_halaman   && $this->qc_area_scan_lengkap
+            && $this->qc_kualitas_warna       && $this->qc_kesesuaian_asli
+            && $this->qc_integritas_file       && $this->qc_penamaan_file
+            && $this->qc_metadata_lengkap;
 
         $hasilQc = $semuaLulus ? 'lulus' : 'gagal';
 
-        $noFormQd = 'QD-'.date('Ym').'-'.str_pad(QcDigitalisasi::whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->count()+1,3,'0',STR_PAD_LEFT);
+        $noFormQd = 'QD-' . date('Ym') . '-' . str_pad(QcDigitalisasi::whereYear('created_at', date('Y'))->whereMonth('created_at', date('m'))->count() + 1, 3, '0', STR_PAD_LEFT);
 
         $qc = QcDigitalisasi::updateOrCreate(
             ['arsip_digital_id' => $this->arsipDigitalId],
@@ -154,19 +154,21 @@ class QcManager extends Component
 
         $this->hasil_qc  = $hasilQc;
         $this->showHasil = true;
-        AuditLog::catat('qc','ArsipDigital',$this->arsipDigitalId,[],['hasil'=>$hasilQc]);
+        AuditLog::catat('qc', 'ArsipDigital', $this->arsipDigitalId, [], ['hasil' => $hasilQc]);
     }
 
     public function autentikasi(): void
     {
         if ($this->arsipDigital->status !== 'qc_lulus') {
-            session()->flash('error','QC harus lulus terlebih dahulu sebelum autentikasi.'); return;
+            session()->flash('error', 'QC harus lulus terlebih dahulu sebelum autentikasi.');
+            return;
         }
 
         // Re-hash untuk memastikan integritas
         $hashOk = DigitalisasiService::verifikasiHash($this->arsipDigital);
         if (!$hashOk) {
-            session()->flash('error','Verifikasi hash gagal — file mungkin telah berubah.'); return;
+            session()->flash('error', 'Verifikasi hash gagal — file mungkin telah berubah.');
+            return;
         }
 
         $this->arsipDigital->update([
@@ -180,8 +182,8 @@ class QcManager extends Component
         // Update Kabag setujui di form QD
         $this->arsipDigital->qcDigitalisasi?->update(['disetujui_kabag' => auth()->id()]);
 
-        AuditLog::catat('autentikasi','ArsipDigital',$this->arsipDigitalId,[],['hash_ok'=>true,'status'=>'valid']);
-        session()->flash('success','Arsip digital berhasil diautentikasi dan dinyatakan VALID.');
-        $this->redirect(route('arsip.digitalisasi'));
+        AuditLog::catat('autentikasi', 'ArsipDigital', $this->arsipDigitalId, [], ['hash_ok' => true, 'status' => 'valid']);
+        session()->flash('success', 'Arsip digital berhasil diautentikasi dan dinyatakan VALID.');
+        $this->redirect(route('arsip.digitalisasi.index'));
     }
 }

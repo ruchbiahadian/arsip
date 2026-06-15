@@ -43,52 +43,52 @@ class LaporanIndex extends Component
         // Statistik ringkasan
         $ringkasan = [
             'total_arsip'     => Arsip::count(),
-            'aktif'           => Arsip::where('status','aktif')->count(),
-            'inaktif'         => Arsip::where('status','inaktif')->count(),
-            'dipinjam'        => Arsip::where('status','dipinjam')->count(),
-            'didigitalisasi'  => Arsip::where('status','didigitalisasi')->count(),
-            'menunggu_musnah' => Arsip::where('status','menunggu_musnah')->count(),
-            'musnah'          => Arsip::where('status','musnah')->count(),
-            'permanen'        => Arsip::where('status','permanen')->count(),
+            'aktif'           => Arsip::where('status', 'aktif')->count(),
+            'inaktif'         => Arsip::where('status', 'inaktif')->count(),
+            'dipinjam'        => Arsip::where('status', 'dipinjam')->count(),
+            'didigitalisasi'  => Arsip::where('status', 'didigitalisasi')->count(),
+            'menunggu_musnah' => Arsip::where('status', 'menunggu_musnah')->count(),
+            'musnah'          => Arsip::where('status', 'musnah')->count(),
+            'permanen'        => Arsip::where('status', 'permanen')->count(),
 
             // Peminjaman bulan ini
-            'pinjam_bulan_ini'  => LogPeminjaman::whereMonth('tanggal_pinjam',now()->month)
-                                                 ->whereYear('tanggal_pinjam',now()->year)->count(),
-            'pinjam_terlambat'  => LogPeminjaman::where('status','dipinjam')
-                                                 ->where('tanggal_wajib_kembali','<',now()->toDateString())->count(),
+            'pinjam_bulan_ini'  => LogPeminjaman::whereMonth('tanggal_pinjam', now()->month)
+                ->whereYear('tanggal_pinjam', now()->year)->count(),
+            'pinjam_terlambat'  => LogPeminjaman::where('status', 'dipinjam')
+                ->where('tanggal_wajib_kembali', '<', now()->toDateString())->count(),
 
             // Digitalisasi
-            'digital_valid'     => ArsipDigital::where('status','valid')->count(),
-            'digital_staging'   => ArsipDigital::where('status','staging')->count(),
+            'digital_valid'     => ArsipDigital::where('status', 'valid')->count(),
+            'digital_staging'   => ArsipDigital::where('status', 'staging')->count(),
 
             // Penerimaan bulan ini
-            'terima_bulan_ini'  => LogPenerimaan::whereMonth('tanggal_terima',now()->month)
-                                                  ->whereYear('tanggal_terima',now()->year)->count(),
+            'terima_bulan_ini'  => LogPenerimaan::whereMonth('tanggal_terima', now()->month)
+                ->whereYear('tanggal_terima', now()->year)->count(),
         ];
 
         // Preview data laporan arsip
-        $previewArsip = Arsip::with(['kodeSubFungsi','kodeCabang'])
-            ->when($this->laporanStatus,  fn($q)=>$q->where('status',$this->laporanStatus))
-            ->when($this->laporanFungsi,  fn($q)=>$q->whereHas('kodeSubFungsi.kodeFungsi',fn($x)=>$x->where('id',$this->laporanFungsi)))
-            ->when($this->laporanCabang,  fn($q)=>$q->where('kode_cabang_id',$this->laporanCabang))
-            ->when($this->laporanTahun,   fn($q)=>$q->where('tahun_arsip',$this->laporanTahun))
+        $previewArsip = Arsip::with(['kodeSubFungsi', 'kodeCabang'])
+            ->when($this->laporanStatus,  fn($q) => $q->where('status', $this->laporanStatus))
+            ->when($this->laporanFungsi,  fn($q) => $q->whereHas('kodeSubFungsi.kodeFungsi', fn($x) => $x->where('id', $this->laporanFungsi)))
+            ->when($this->laporanCabang,  fn($q) => $q->where('kode_cabang_id', $this->laporanCabang))
+            ->when($this->laporanTahun,   fn($q) => $q->where('tahun_arsip', $this->laporanTahun))
             ->orderBy('kode_arsip')
             ->paginate(10);
 
         // Preview data laporan peminjaman
-        $previewPinjam = LogPeminjaman::with(['arsip','peminjam'])
-            ->when($this->pinjamDariTgl,   fn($q)=>$q->whereDate('tanggal_pinjam','>=',$this->pinjamDariTgl))
-            ->when($this->pinjamSampaiTgl, fn($q)=>$q->whereDate('tanggal_pinjam','<=',$this->pinjamSampaiTgl))
-            ->when($this->pinjamStatus,    fn($q)=>$q->where('status',$this->pinjamStatus))
+        $previewPinjam = LogPeminjaman::with(['arsip', 'peminjam'])
+            ->when($this->pinjamDariTgl,   fn($q) => $q->whereDate('tanggal_pinjam', '>=', $this->pinjamDariTgl))
+            ->when($this->pinjamSampaiTgl, fn($q) => $q->whereDate('tanggal_pinjam', '<=', $this->pinjamSampaiTgl))
+            ->when($this->pinjamStatus,    fn($q) => $q->where('status', $this->pinjamStatus))
             ->latest('tanggal_pinjam')
             ->limit(5)->get();
 
         // Arsip retensi untuk laporan
-        $previewRetensi = Arsip::with(['kodeSubFungsi','kodeCabang'])
+        $previewRetensi = Arsip::with(['kodeSubFungsi', 'kodeCabang'])
             ->whereNotNull('akhir_retensi_inaktif')
-            ->when($this->retensiFlag==='melewati', fn($q)=>$q->whereDate('akhir_retensi_inaktif','<',now()))
-            ->when($this->retensiFlag==='mendekati', fn($q)=>$q->whereDate('akhir_retensi_inaktif','>=',now())->whereDate('akhir_retensi_inaktif','<=',now()->addMonths(6)))
-            ->whereNotIn('status',['musnah','permanen'])
+            ->when($this->retensiFlag === 'melewati', fn($q) => $q->whereDate('akhir_retensi_inaktif', '<', now()))
+            ->when($this->retensiFlag === 'mendekati', fn($q) => $q->whereDate('akhir_retensi_inaktif', '>=', now())->whereDate('akhir_retensi_inaktif', '<=', now()->addMonths(6)))
+            ->whereNotIn('status', ['musnah', 'permanen'])
             ->orderBy('akhir_retensi_inaktif')
             ->limit(5)->get();
 
@@ -97,21 +97,35 @@ class LaporanIndex extends Component
             'previewArsip'   => $previewArsip,
             'previewPinjam'  => $previewPinjam,
             'previewRetensi' => $previewRetensi,
-            'fungsiList'     => KodeFungsi::where('is_aktif',true)->orderBy('kode')->get(),
-            'cabangList'     => KodeCabang::where('is_aktif',true)->orderBy('kode')->get(),
+            'fungsiList'     => KodeFungsi::where('is_aktif', true)->orderBy('kode')->get(),
+            'cabangList'     => KodeCabang::where('is_aktif', true)->orderBy('kode')->get(),
             'tahunList'      => Arsip::select('tahun_arsip')->distinct()->orderByDesc('tahun_arsip')->pluck('tahun_arsip'),
         ])->layout('layouts.app');
     }
 
-    /** Download laporan arsip PDF */
-    public function downloadArsipPDF(): mixed
+    // /** Download laporan arsip PDF */
+    // public function downloadArsipPDF(): mixed
+    // {
+    //     return PemusnahanService::generateLaporanArsipPDF([
+    //         'status'       => $this->laporanStatus,
+    //         'kode_cabang'  => $this->laporanCabang,
+    //         'tahun'        => $this->laporanTahun,
+    //         'kode_fungsi'  => $this->laporanFungsi,
+    //     ]);
+    // }
+
+    public function downloadArsipPDF()
     {
-        return PemusnahanService::generateLaporanArsipPDF([
-            'status'       => $this->laporanStatus,
-            'kode_cabang'  => $this->laporanCabang,
-            'tahun'        => $this->laporanTahun,
-            'kode_fungsi'  => $this->laporanFungsi,
-        ]);
+        return $this->redirectRoute(
+            'laporan.arsip.pdf',
+            [
+                'status'       => $this->laporanStatus,
+                'kode_cabang'  => $this->laporanCabang,
+                'tahun'        => $this->laporanTahun,
+                'kode_fungsi'  => $this->laporanFungsi,
+            ],
+            navigate: false
+        );
     }
 
     /** Download laporan arsip Excel */
@@ -126,7 +140,7 @@ class LaporanIndex extends Component
 
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\ArsipExport($filters),
-            'Laporan_Arsip_'.date('Ymd').'.xlsx'
+            'Laporan_Arsip_' . date('Ymd') . '.xlsx'
         );
     }
 
@@ -139,7 +153,7 @@ class LaporanIndex extends Component
                 'sampai' => $this->pinjamSampaiTgl,
                 'status' => $this->pinjamStatus,
             ]),
-            'Laporan_Peminjaman_'.date('Ymd').'.xlsx'
+            'Laporan_Peminjaman_' . date('Ymd') . '.xlsx'
         );
     }
 }

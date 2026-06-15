@@ -45,6 +45,7 @@ use App\Livewire\Pemusnahan\UsulanCreate;
 use App\Livewire\Pemusnahan\UsulanDetail;
 use App\Livewire\Laporan\LaporanIndex;
 use App\Services\PemusnahanService;
+use Illuminate\Http\Request;
 
 // ── Auth (login / logout) ────────────────────────────────────────
 // File ini wajib ada — sudah disertakan di routes/auth.php
@@ -81,9 +82,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/baru',       ArsipCreate::class)->name('create');
         Route::get('/{id}/edit',  ArsipEdit::class)->name('edit');
         Route::get('/fuka/daftar', FukaManager::class)->name('fuka');
-        Route::get('/{id}', function (int $id) {
-            return view('livewire.arsip.arsip-detail')->with('arsipId', $id);
-        })->name('show');
+        // Route::get('/{id}', function (int $id) {
+        //     return view('livewire.arsip.arsip-detail')->with('arsipId', $id);
+        // })->name('show');
+        Route::get('/{id}', function ($id) {
+            return view('livewire.arsip.arsip-detail')
+                ->with('arsipId', (int) $id);
+        })->whereNumber('id')->name('show');
 
         // M2 — Penerimaan & Pencatatan
         Route::get('/penerimaan',        PenerimaanIndex::class)->name('penerimaan');
@@ -120,13 +125,24 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('pemusnahan')->name('pemusnahan.')->group(function () {
             Route::get('/',     UsulanIndex::class)->name('index');
             Route::get('/buat', UsulanCreate::class)->name('buat');
-            Route::get('/ba/{id}', function (int $id) {
-                return PemusnahanService::generateBAResponse($id);
-            })->name('ba');
+            // Route::get('/ba/{id}', function (int $id) {
+            //     return PemusnahanService::generateBAResponse($id);
+            // })->name('ba');
+            Route::get('/ba/{id}', function (string $id) {
+                return PemusnahanService::generateBAResponse((int) $id);
+            })->whereNumber('id')->name('ba');
             Route::get('/{id}', UsulanDetail::class)->name('detail');
         });
     });
 
     // ── Laporan & Export ─────────────────────────────────────────
     Route::get('laporan', LaporanIndex::class)->name('laporan.index');
+    Route::get('/laporan/arsip/pdf', function (Request $request) {
+        return PemusnahanService::generateLaporanArsipPDF([
+            'status'      => $request->status,
+            'kode_cabang' => $request->kode_cabang,
+            'tahun'       => $request->tahun,
+            'kode_fungsi' => $request->kode_fungsi,
+        ]);
+    })->name('laporan.arsip.pdf');
 });
