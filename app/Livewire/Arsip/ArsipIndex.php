@@ -42,12 +42,30 @@ class ArsipIndex extends Component
         'filterStatus' => ['except' => ''],
     ];
 
-    public function updatingSearch()      { $this->resetPage(); }
-    public function updatingFilterFungsi(){ $this->resetPage(); }
-    public function updatingFilterCabang(){ $this->resetPage(); }
-    public function updatingFilterStatus(){ $this->resetPage(); }
-    public function updatingFilterFlag()  { $this->resetPage(); }
-    public function updatingFilterTahun() { $this->resetPage(); }
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+    public function updatingFilterFungsi()
+    {
+        $this->resetPage();
+    }
+    public function updatingFilterCabang()
+    {
+        $this->resetPage();
+    }
+    public function updatingFilterStatus()
+    {
+        $this->resetPage();
+    }
+    public function updatingFilterFlag()
+    {
+        $this->resetPage();
+    }
+    public function updatingFilterTahun()
+    {
+        $this->resetPage();
+    }
 
     public function sortColumn(string $col): void
     {
@@ -73,16 +91,18 @@ class ArsipIndex extends Component
         if ($this->search) {
             $query->where(function ($q) {
                 $q->where('kode_arsip',   'like', "%{$this->search}%")
-                  ->orWhere('judul',      'like', "%{$this->search}%")
-                  ->orWhere('no_register','like', "%{$this->search}%")
-                  ->orWhere('nama_nasabah','like', "%{$this->search}%")
-                  ->orWhere('no_kontrak', 'like', "%{$this->search}%");
+                    ->orWhere('judul',      'like', "%{$this->search}%")
+                    ->orWhere('no_register', 'like', "%{$this->search}%")
+                    ->orWhere('nama_nasabah', 'like', "%{$this->search}%")
+                    ->orWhere('no_kontrak', 'like', "%{$this->search}%");
             });
         }
 
         // Filters
         if ($this->filterFungsi) {
-            $query->whereHas('kodeSubFungsi.kodeFungsi', fn($q) =>
+            $query->whereHas(
+                'kodeSubFungsi.kodeFungsi',
+                fn($q) =>
                 $q->where('id', $this->filterFungsi)
             );
         }
@@ -98,13 +118,13 @@ class ArsipIndex extends Component
         if ($this->filterFlag) {
             if ($this->filterFlag === 'melewati_batas') {
                 $query->whereNotNull('akhir_retensi_inaktif')
-                      ->whereDate('akhir_retensi_inaktif', '<', now())
-                      ->whereNotIn('status', ['musnah','permanen']);
+                    ->whereDate('akhir_retensi_inaktif', '<', now())
+                    ->whereNotIn('status', ['musnah', 'permanen']);
             } elseif ($this->filterFlag === 'mendekati_batas') {
                 $query->whereNotNull('akhir_retensi_inaktif')
-                      ->whereDate('akhir_retensi_inaktif', '<=', now()->addMonths(6))
-                      ->whereDate('akhir_retensi_inaktif', '>=', now())
-                      ->whereNotIn('status', ['musnah','permanen']);
+                    ->whereDate('akhir_retensi_inaktif', '<=', now()->addMonths(6))
+                    ->whereDate('akhir_retensi_inaktif', '>=', now())
+                    ->whereNotIn('status', ['musnah', 'permanen']);
             }
         }
 
@@ -113,9 +133,9 @@ class ArsipIndex extends Component
 
         // Tahun options
         $tahunList = Arsip::select('tahun_arsip')
-                          ->distinct()
-                          ->orderByDesc('tahun_arsip')
-                          ->pluck('tahun_arsip');
+            ->distinct()
+            ->orderByDesc('tahun_arsip')
+            ->pluck('tahun_arsip');
 
         return view('livewire.arsip.arsip-index', [
             'arsipList'   => $query->paginate(20),
@@ -168,8 +188,12 @@ class ArsipIndex extends Component
     public function resetFilters(): void
     {
         $this->reset([
-            'search', 'filterFungsi', 'filterCabang',
-            'filterStatus', 'filterTahun', 'filterFlag',
+            'search',
+            'filterFungsi',
+            'filterCabang',
+            'filterStatus',
+            'filterTahun',
+            'filterFlag',
         ]);
         $this->resetPage();
     }
